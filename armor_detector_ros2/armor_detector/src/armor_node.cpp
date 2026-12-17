@@ -25,13 +25,27 @@ ArmorDetectorNode::ArmorDetectorNode(const rclcpp::NodeOptions & options)
         result_topic, rclcpp::QoS(rclcpp::KeepLast(1)).reliable());
     RCLCPP_INFO(this->get_logger(), "发布结果图: %s", result_topic.c_str());
 
-    armors_pub_ = this->create_publisher<armor_detector::msg::Armors>(
+    armors_pub_ = this->create_publisher<armor_interfaces::msg::Armors>(
         armors_topic, rclcpp::QoS(rclcpp::KeepLast(1)).reliable());
     RCLCPP_INFO(this->get_logger(), "发布检测消息: %s", armors_topic.c_str());
 
     seg_param_ = SegParam{};
     bar_filter_param_ = LightBarFilterParam{};
     pair_param_ = PairParam{};
+
+    this->declare_parameter<int>("red_diff_thresh", seg_param_.red_diff_thresh);
+    this->declare_parameter<int>("blue_diff_thresh", seg_param_.blue_diff_thresh);
+    this->declare_parameter<double>("width_ratio_max", pair_param_.width_ratio_max);
+    this->declare_parameter<double>("y_diff_norm_max", pair_param_.y_diff_norm_max);
+    this->declare_parameter<double>("roi_min_gray", pair_param_.roi_min_gray);
+    this->declare_parameter<double>("roi_min_std", pair_param_.roi_min_std);
+
+    seg_param_.red_diff_thresh = this->get_parameter("red_diff_thresh").as_int();
+    seg_param_.blue_diff_thresh = this->get_parameter("blue_diff_thresh").as_int();
+    pair_param_.width_ratio_max = static_cast<float>(this->get_parameter("width_ratio_max").as_double());
+    pair_param_.y_diff_norm_max = static_cast<float>(this->get_parameter("y_diff_norm_max").as_double());
+    pair_param_.roi_min_gray = static_cast<float>(this->get_parameter("roi_min_gray").as_double());
+    pair_param_.roi_min_std = static_cast<float>(this->get_parameter("roi_min_std").as_double());
 
     RCLCPP_INFO(this->get_logger(), "ArmorDetector 节点已就绪，等待图像...");
 }
@@ -64,11 +78,11 @@ void ArmorDetectorNode::imageCallback(const sensor_msgs::msg::Image::ConstShared
             det_result.final_armors, det_result.total_light_bars, det_result.candidates_after_pairing);
     }
 
-    armor_detector::msg::Armors armors_msg;
+    armor_interfaces::msg::Armors armors_msg;
     armors_msg.header = msg->header;
     for (const auto & arm : det_result.armors)
     {
-        armor_detector::msg::Armor a;
+        armor_interfaces::msg::Armor a;
         a.color = static_cast<uint8_t>(arm.color);
         for (int k = 0; k < 4; k++)
         {

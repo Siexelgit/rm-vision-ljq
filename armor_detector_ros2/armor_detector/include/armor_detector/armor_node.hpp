@@ -9,7 +9,7 @@
 #endif
 
 #include "armor_detector/armor_core.hpp"
-#include "armor_detector/msg/armors.hpp"
+#include "armor_interfaces/msg/armors.hpp"
 
 namespace armor_detector
 {
@@ -24,7 +24,7 @@ private:
 
     rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr image_sub_;
     rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr image_pub_;
-    rclcpp::Publisher<armor_detector::msg::Armors>::SharedPtr armors_pub_;
+    rclcpp::Publisher<armor_interfaces::msg::Armors>::SharedPtr armors_pub_;
 
     SegParam seg_param_;
     LightBarFilterParam bar_filter_param_;

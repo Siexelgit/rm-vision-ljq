@@ -7,13 +7,8 @@ find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(OpenCV REQUIRED)
-find_package(rosidl_default_generators REQUIRED)
+find_package(armor_interfaces REQUIRED)
 
-rosidl_generate_interfaces(${PROJECT_NAME}
-  "msg/Armor.msg"
-  "msg/Armors.msg"
-  DEPENDENCIES std_msgs
-)
 
 add_library(armor_core SHARED
   src/armor_core.cpp
@@ -37,9 +32,9 @@ ament_target_dependencies(armor_detector_node
   sensor_msgs
   std_msgs
   cv_bridge
+  armor_interfaces
 )
-rosidl_get_typesupport_target(cpp_typesupport_target ${PROJECT_NAME} "rosidl_typesupport_cpp")
-target_link_libraries(armor_detector_node armor_core "${cpp_typesupport_target}")
+target_link_libraries(armor_detector_node armor_core)
 
 install(DIRECTORY include/ DESTINATION include)
 install(TARGETS armor_core ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
@@ -47,5 +42,4 @@ install(TARGETS armor_detector_node DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch/ DESTINATION share/${PROJECT_NAME}/launch)
 install(PROGRAMS tools/image_publisher_test.py tools/save_sample.py DESTINATION lib/${PROJECT_NAME})
 
-ament_export_dependencies(rosidl_default_runtime)
 ament_package()
