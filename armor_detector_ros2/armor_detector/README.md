@@ -53,5 +53,25 @@ Armors.msg：std_msgs/Header header + Armor[] armors。
 未采集
   相机帧率      ros2 topic hz /image_raw
   端到端延迟    ros2 topic delay /armor_detector/armors
+  
+ 性能测试
+
+测试环境：Ubuntu 24.04 + ROS 2 Jazzy，海康 MV-CS016-10UC 经 USB2 链路接入，
+1440x1080，Bayer RG8 像素格式，固定曝光 20000us，增益 0dB。
+
+指标                     数值        测量方式
+相机出图速率             24.1 Hz     ros2 topic hz /armor_detector/armors --window 50
+检测输出速率             24.1 Hz     与输入 1:1，无丢帧
+端到端延迟               18 ms       ros2 topic delay /armor_detector/armors
+单帧处理耗时             < 5 ms      离线 200Hz 压测不丢帧
+
+说明：
+1. 相机链路为 USB2，有效吞吐约 37 MB/s。RGB8 每帧 4.67MB，上限约 8fps；
+   改用 Bayer（1 字节/像素）后每帧 1.55MB，实测提升到 24fps，
+   代价是去马赛克后色彩细节略降，检测依赖的 R-B 通道差仍然成立。
+2. 延迟由 header.stamp（相机取帧时刻）与接收时刻之差计算，
+   包含转换、检测、发布与传输，不包含曝光时间与 USB 传输时间。
+3. ros2 topic hz 直接跑在图像话题上不可用：Python 订阅端反序列化
+   4.7MB 图像跟不上，读数会虚低到 0.3Hz，故改用小消息话题等效统计。
 
 

@@ -16,6 +16,15 @@ public:
     HikCameraNode() : Node("camera_publisher"), handle_(nullptr) {
         publisher_ = this->create_publisher<sensor_msgs::msg::Image>(
             "image_raw", rclcpp::QoS(rclcpp::KeepLast(10)).reliable());
+
+        this->declare_parameter<std::string>("pixel_format", "rgb8");
+        pixel_format_ = this->get_parameter("pixel_format").as_string();
+        this->declare_parameter<int>("exposure_auto", 2);
+        this->declare_parameter<double>("exposure_time_us", 20000.0);
+        this->declare_parameter<double>("gain_db", 10.0);
+        exposure_auto_ = this->get_parameter("exposure_auto").as_int();
+        exposure_time_us_ = this->get_parameter("exposure_time_us").as_double();
+        gain_db_ = this->get_parameter("gain_db").as_double();
         if (MV_CC_Initialize() != MV_OK) {
             RCLCPP_ERROR(this->get_logger(), "MV_CC_Initialize failed!");
             return;
@@ -53,9 +62,22 @@ private:
             return false;
         }
         MV_CC_SetEnumValue(handle_, "TriggerMode", 0);
-        int ret = MV_CC_SetEnumValue(handle_, "PixelFormat", PixelType_Gvsp_RGB8_Packed);
-        if (ret != MV_OK)
+        MV_CC_SetEnumValue(handle_, "ExposureAuto", static_cast<unsigned int>(exposure_auto_));
+        if (exposure_auto_ == 0) {
+            MV_CC_SetFloatValue(handle_, "ExposureTime", static_cast<float>(exposure_time_us_));
+            MV_CC_SetFloatValue(handle_, "Gain", static_cast<float>(gain_db_));
+        }
+        RCLCPP_INFO(this->get_logger(), "exposure_auto=%d time=%.0fus gain=%.1fdB",
+                    exposure_auto_, exposure_time_us_, gain_db_);
+        int ret = MV_OK;
+        if (pixel_format_ == "bayer") {
             ret = MV_CC_SetEnumValue(handle_, "PixelFormat", PixelType_Gvsp_BayerRG8);
+            RCLCPP_INFO(this->get_logger(), "pixel_format=bayer");
+        } else {
+            ret = MV_CC_SetEnumValue(handle_, "PixelFormat", PixelType_Gvsp_RGB8_Packed);
+            if (ret != MV_OK)
+                ret = MV_CC_SetEnumValue(handle_, "PixelFormat", PixelType_Gvsp_BayerRG8);
+        }
         if (ret != MV_OK) {
             MV_CC_CloseDevice(handle_);
             MV_CC_DestroyHandle(handle_);
@@ -97,6 +119,10 @@ private:
         }
     }
 
+    std::string pixel_format_{"rgb8"};
+    int exposure_auto_{2};
+    double exposure_time_us_{20000.0};
+    double gain_db_{10.0};
     void * handle_;
     std::atomic<bool> running_{true};
     rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr publisher_;
