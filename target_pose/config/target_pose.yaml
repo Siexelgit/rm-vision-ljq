@@ -1,0 +1,8 @@
+target_pose:
+  ros__parameters:
+    camera_file: "/home/siexel-luo/ros2_ws/src/armor_pose/camera.yml"
+    board_size_mm: 200.0
+    smooth_alpha: 0.55
+    max_reproj_px: 4.0
+    frame_id: "camera_optical_frame"
+    lost_reset: 10
